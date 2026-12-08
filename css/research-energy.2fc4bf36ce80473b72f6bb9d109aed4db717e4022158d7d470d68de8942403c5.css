@@ -1,0 +1,125 @@
+#rm-name-learning { scroll-margin-top: 90px; }
+.et-lab {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  color: #263d37;
+  background: #faf9f3;
+  font-family: var(--rs-sans, system-ui, sans-serif);
+}
+.et-lab button:focus-visible { outline: 2px solid #247769; outline-offset: 1px; }
+.et-plates {
+  --et-padding-x: 11px;
+  --et-column-gap: clamp(8px, 1.6cqi, 18px);
+  --et-model-inset: clamp(7px, 1.4cqi, 16px);
+  display: grid;
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  padding: 12px var(--et-padding-x) 9px;
+  column-gap: var(--et-column-gap);
+}
+.et-plates h4 {
+  margin: 0 0 6px;
+  color: #304942;
+  font: 600 clamp(13px, 2.6cqi, 19px)/1.18 var(--rs-sans, system-ui, sans-serif);
+}
+.et-model { border-right: 1px solid #d6ddd1; padding-right: var(--et-model-inset); }
+.et-landscape { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.et-landscape h4 { text-align: center; }
+.et-plates svg { display: block; width: 100%; height: auto; }
+.et-lab .et-intervention {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 5px 0 0;
+  padding-top: 5px;
+  border-top: 1px dashed #ccd6c9;
+  color: #346457;
+  font: 550 12px/1.35 var(--rs-sans, system-ui, sans-serif);
+}
+.et-intervention > :last-child { white-space: nowrap; font: 16px/1.4 Georgia, serif; }
+.et-pane-switch { display: none; }
+.et-lab .et-pane-switch button {
+  padding: 4px 7px;
+  margin: 0;
+  background: #fffdf7;
+  color: #35554b;
+  border: 1px solid #b9c8bd;
+  border-radius: 4px;
+  cursor: pointer;
+  font: 550 12px/1.25 var(--rs-sans, system-ui, sans-serif);
+}
+.et-lab .et-pane-switch button[aria-pressed="true"] { border-color: #477e70; background: #e2eee5; }
+.et-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin: 5px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid #d6ddd1;
+  color: #354f46;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.et-strengths { display: inline-flex; gap: 2px; }
+.et-strengths button {
+  min-width: 41px;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid #becdc2;
+  border-radius: 4px;
+  background: #fffdf7;
+  color: #40564e;
+  cursor: pointer;
+  font: 550 12px/1.3 var(--rs-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+.et-strengths button[aria-pressed="true"] { background: #286f61; color: #fffdf7; border-color: #286f61; }
+.et-tilt-equation { flex-basis: 100%; text-align: center; color: #36594e; font: 15px/1.35 Georgia, serif; }
+.et-static-setting { margin: 0; padding: 5px 0; text-align: center; font-size: 13px; color: #465b53; }
+.et-lab [hidden] { display: none !important; }
+.rm-dialog[data-zoom="learning"] { width: min(96vw, max(1040px, 76vw)); }
+
+@container (width > 465px) {
+  .et-plates .et-model-diagram {
+    /* Keep the height of the original 352 × 320 drawing at its 1.62:1 layout. */
+    --et-row-width: calc(100cqi - 2 * var(--et-padding-x) - var(--et-column-gap));
+    height: calc((var(--et-row-width) * 1.62 / 2.62 - var(--et-model-inset) - 1px) * 320 / 352);
+  }
+  /* Keep text proportional when the network's boxes get narrower. */
+  .et-model-diagram text {
+    transform-box: fill-box;
+    transform-origin: left center;
+    transform: scaleX(1.15);
+  }
+  .et-model-diagram text[text-anchor="middle"],
+  .et-model-diagram g[text-anchor="middle"] > text { transform-origin: center; }
+}
+@container (max-width: 465px) {
+  .et-plates { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 14px; }
+  .et-plates h4 { font-size: 16px; }
+  .et-model { border-right: 0; padding: 0 0 12px; border-bottom: 1px solid #d6ddd1; }
+  .et-landscape h4 { text-align: left; }
+  .et-experiment { width: min(96%, 402px); margin: 0 auto; }
+}
+@media (max-width: 759px) {
+  .rm-dialog[data-zoom="learning"] {
+    width: calc(100vw - 6px);
+    max-width: calc(100vw - 6px);
+    padding: 10px 3px;
+  }
+  .rm-dialog[data-zoom="learning"] > header { padding-inline: 6px; }
+  .rm-dialog[data-zoom="learning"] .et-plates { padding-inline: 3px; }
+}
+@media (min-width: 760px) {
+  @container (max-width: 465px) {
+    .et-pane-switch { display: flex; gap: 6px; margin: 10px 12px 0; }
+    .et-pane-switch:not([hidden]) + .et-plates h4 { display: none; }
+    .et-model { border: 0; padding: 0; }
+    .et-lab[data-pane="landscape"] .et-model,
+    .et-lab[data-pane="block"] .et-landscape { display: none; }
+  }
+}

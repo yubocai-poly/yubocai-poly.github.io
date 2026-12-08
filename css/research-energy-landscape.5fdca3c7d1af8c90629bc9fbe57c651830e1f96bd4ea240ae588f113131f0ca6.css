@@ -1,0 +1,23 @@
+.es-plate { display: block; width: 100%; height: auto; background: #faf9f3; }
+.es-base { fill: #e9eef0; stroke: #a0afb6; stroke-width: .65; }
+.es-base-grid { fill: none; stroke: #acbbc0; stroke-width: .48; }
+.es-posts { fill: none; stroke: #92a5ad; stroke-width: .62; stroke-dasharray: 2 2.7; }
+.es-floor-iso { fill: none; stroke: #829ca9; stroke-width: .52; opacity: .66; }
+/* A narrow overlap suppresses antialias seams between adjacent surface cells. */
+.es-mesh { stroke-width: .43; stroke-linejoin: round; }
+.es-wire, .es-rim, .es-iso, .es-trail, .es-guide, .es-underlay { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.es-wire { stroke: #3c5363; stroke-width: .49; opacity: .46; }
+.es-rim { stroke: #51616b; stroke-width: .9; }
+.es-iso { stroke: #fffbf0; stroke-width: .62; opacity: .84; }
+.es-axis-labels text { text-anchor: middle; fill: #3b505b; font: italic 12px Georgia, serif; }
+.es-energy-axis { fill: none; stroke: #758893; stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; }
+.es-minimum { fill: #f7fcff; stroke: #3b5e73; stroke-width: 1.1; }
+.es-saddle { fill: #fff1d8; stroke: #826447; stroke-width: 1; }
+.es-track-0 { color: #85364b; }
+.es-track-1 { color: #203f64; }
+.es-guide { stroke: currentColor; stroke-width: 1.05; stroke-dasharray: 1 3.2; opacity: .65; }
+.es-underlay { stroke: #fffaf1; stroke-width: 3.8; opacity: .94; }
+.es-trail { stroke: currentColor; stroke-width: 2; }
+.es-origin { fill: #fffaf1; stroke: currentColor; stroke-width: 1.2; }
+.es-state-a { fill: #85364b; stroke: #fffaf1; stroke-width: 1.05; }
+.es-state-b { fill: #203f64; stroke: #fffaf1; stroke-width: .85; }

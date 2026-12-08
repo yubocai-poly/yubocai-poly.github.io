@@ -1,0 +1,20 @@
+language-models.svg
+Original color Hugging Face logo from the Hugging Face brand assets collection.
+Hugging Face supplies this artwork for use in projects. The mark belongs to Hugging Face.
+https://huggingface.co/brand
+https://huggingface.co/datasets/huggingface/brand-assets/resolve/main/hf-logo.svg
+
+multi-agent.svg
+Three copies of Phosphor's Robot (duotone) glyph arranged as a network.
+The two paths inside the symbol come from the original SVG. The arrangement
+and connecting lines illustrate communication among multiple agents.
+The site renders the glyphs in teal (#296860).
+https://github.com/phosphor-icons/core/blob/main/assets/duotone/robot-duotone.svg
+
+sequential.svg
+Original Strategy (duotone) glyph paths from Phosphor Icons.
+The site renders the glyph in copper (#94512d).
+https://github.com/phosphor-icons/core/blob/main/assets/duotone/strategy-duotone.svg
+
+Both Phosphor artworks are distributed under the MIT license.
+The copyright and permission notice is included in LICENSE-Phosphor.txt.

@@ -1,0 +1,144 @@
+.rm-map {
+  --rm-figure-paper: #fffefa;
+  --rm-figure-ink: #203435;
+  --rm-figure-muted: #435655;
+  --rm-figure-rule: #d5ded7;
+  color: var(--rs-ink);
+  padding-block: clamp(28px, 3.4vw, 48px) clamp(40px, 5vw, 72px);
+}
+.rm-control { --rm-tone: #4a85a3; }
+.rm-codesign { --rm-tone: #bd774c; --rm-text-accent: #93482e; }
+.rm-learning { --rm-tone: #358979; --rm-text-accent: #206457; }
+.rm-multiagent { --rm-tone: #9179a4; }
+.rm-head {
+  margin-bottom: 18px;
+}
+.rm-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.35vw, 23px);
+}
+/* Static figures can show multiple panels at once. Let each card expand
+   from its own height when the reader opens its publication list. */
+@media (scripting: none) {
+  .rm-methods { align-items: start; }
+}
+.rm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  min-width: 0;
+  border-radius: 11px;
+  border: 1px solid var(--rm-figure-rule);
+  border-top: 3px solid var(--rm-tone);
+  background: var(--rm-figure-paper);
+  color: var(--rm-figure-ink);
+  color-scheme: light;
+  box-shadow: 0 3px 9px #17332b0d;
+}
+.rm-card .rm-card-title {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 12px 17px 10px;
+  color: var(--rm-figure-ink);
+  font: 500 clamp(23px, 2vw, 32px)/1.08 var(--rs-serif);
+  letter-spacing: -.032em;
+  text-wrap: balance;
+}
+.rm-figure { display: flex; flex-direction: column; margin: 0; flex: 1; }
+.rm-stage { display: flex; flex-direction: column; justify-content: center; width: 100%; min-width: 0; }
+.rm-stage > svg { display: block; width: 100%; height: auto; }
+.rm-dialog-plot .rm-stage { max-width: none; }
+.rm-figure > .rm-stage { border-block: 1px solid #e3e9e1; }
+@media screen {
+  .rm-methods .cd-visual[data-enhanced] .cd-scenes { aspect-ratio: 360 / 214; }
+  .rm-methods .rm-visual :is(.mp-plot-controls, .cd-actions) { min-height: 41px; }
+}
+.rm-figure > figcaption {
+  margin: 0;
+  padding: 9px 15px 10px;
+  color: var(--rm-figure-muted);
+  text-align: left;
+  font: 400 max(14px, .83rem)/1.4 var(--rs-sans);
+}
+.rm-card-actions { margin: 0 16px 4px; border-top: 1px solid var(--rm-figure-rule); }
+.rm-figure-options { position: relative; container-type: inline-size; }
+.rm-theme-intro {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--rm-figure-ink);
+  font: 400 max(15px, .88rem)/1.5 var(--rs-sans);
+  scroll-margin-block-start: 95px;
+}
+.rm-card .rm-theme-intro strong, .rm-theme-intro li::marker { color: var(--rm-text-accent, #305475); font-weight: 700; }
+.rm-theme-intro p { margin: 0; }
+.rm-theme-intro ol { margin: .65em 0; padding-inline-start: 1.65em; list-style-type: decimal; }
+.rm-theme-intro li + li { margin-top: .4em; }
+.rm-figure:has(+ .rm-theme-intro) { flex: 0 0 auto; }
+.rm-theme-intro + .rm-card-actions { margin-top: auto; }
+.rm-publications-button {
+  display: list-item;
+  width: fit-content;
+  margin-block: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--rm-tone);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--rm-tone) 15%, white);
+  color: color-mix(in srgb, var(--rm-tone) 60%, #131b25);
+  font: 600 14px/1.4 var(--rs-sans);
+  cursor: pointer;
+}
+.rm-publications-button:hover,
+.rm-selected-papers[open] > .rm-publications-button { background: color-mix(in srgb, var(--rm-tone) 27%, white); }
+.rm-publications-button:focus-visible { outline: 2px solid var(--rm-tone); outline-offset: 2px; }
+.rm-selected-papers ul { list-style: none; margin: 4px 0 12px; padding: 0; }
+.rm-selected-papers li { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rm-figure-rule); }
+.rm-selected-papers li span { display: block; color: var(--rm-figure-muted); font: 550 12px/1.5 var(--rs-sans); }
+.rm-selected-papers li a { color: #305475; font: 550 16px/1.4 var(--rs-sans); text-decoration: underline; text-underline-offset: .15em; }
+.rm-selected-papers cite { color: var(--rm-figure-ink); font: 550 16px/1.4 var(--rs-sans); }
+.rm-selected-papers small { display: block; margin-top: 2px; color: var(--rm-figure-muted); font: 400 13px/1.45 var(--rs-sans); }
+.rm-selected-papers small strong { color: #171717; font-weight: 700; }
+.rm-enlarge { position: absolute; top: 0; right: 0; padding: 7px 0; color: #385752; cursor: zoom-in; border: 0; background: transparent; font: 550 max(13px, .75rem)/1.4 var(--rs-sans); text-decoration: underline; text-underline-offset: .2em; }
+.rm-enlarge:hover { color: var(--rm-figure-ink); }
+@container (max-width: 280px) {
+  .rm-enlarge { position: static; display: block; margin-left: auto; }
+}
+.rm-card button:focus-visible { outline: 2px solid var(--rm-tone); outline-offset: 1px; }
+.rm-dialog {
+  width: min(95vw, max(790px, 62vw));
+  max-width: calc(100vw - 14px);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: auto;
+  margin: auto;
+  padding: clamp(13px, 2.7vw, 26px);
+  border: 1px solid var(--rm-figure-rule);
+  border-radius: 13px;
+  box-shadow: 0 22px 80px #082c3350;
+  background: var(--rm-figure-paper);
+  color: var(--rm-figure-ink);
+  color-scheme: light;
+}
+.rm-dialog[data-zoom="codesign"] { width: min(95vw, max(950px, 62vw)); }
+.rm-dialog:not([open]) { display: none; }
+.rm-dialog::backdrop { background: #122e32a8; }
+.rm-dialog > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; position: sticky; top: 0; z-index: 2; background: var(--rm-figure-paper); padding-bottom: 9px; }
+.rm-dialog header h3 { color: inherit; margin: 0; font: 500 clamp(23px, 4vw, 34px)/1.08 var(--rs-serif); }
+.rm-dialog [data-close] { border: 1px solid #afbdb6; padding: 6px 11px; border-radius: 5px; font: 600 14px/1.3 var(--rs-sans); background: #f1f4ef; color: var(--rm-figure-ink); cursor: pointer; }
+.rm-dialog-plot { margin-top: 9px; }
+.rm-map [hidden] { display: none !important; }
+
+@media (max-width: 759px) {
+  .rm-methods { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 15px; }
+  .rm-card .rm-card-title { padding: 11px 15px 8px; font-size: 24px; }
+  .rm-figure > figcaption { padding: 8px 15px 10px; }
+  .rm-methods .cd-visual[data-enhanced] .cd-scenes { aspect-ratio: 442 / 244; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-map *, .rm-map *::before, .rm-map *::after { transition: none !important; animation: none !important; }
+}
+@media print {
+  .rm-map .rm-card { break-inside: avoid; }
+}
