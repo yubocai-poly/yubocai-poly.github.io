@@ -1441,77 +1441,193 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     return keys.map((part, i) => ({slide, part, n:i+1}));
   });
   let current = 0, pendingClick;
-  const ease = 'cubic-bezier(.38,0,.24,1)';
+  const ease = 'cubic-bezier(.36,0,.23,1)';
+  const fadeEase = 'cubic-bezier(.24,.66,.3,1)';
+  const penEase = 'cubic-bezier(.34,.05,.36,1)';
+  const sweepEase = 'cubic-bezier(.38,.02,.62,.98)';
+  const NS = 'http://www.w3.org/2000/svg';
+  const curves = new WeakMap(), pointers = new WeakMap(), plans = new WeakMap();
+  const dash = [{strokeDashoffset:1},{strokeDashoffset:0}];
+  const fade = [{opacity:0},{}];
   function tween(el, frames, duration, delay = 0, easing = ease) {
-    return el.animate(frames, {duration, delay, easing, fill:'backwards'});
+    // Register synchronously. Scanning a large slide via getAnimations() after
+    // every reveal otherwise causes an unnecessary layout and style flush.
+    const motion = el.animate(frames, {duration, delay, easing, fill:'backwards'});
+    endTimes.set(motion, delay + duration);
+    motions.push(motion);
+    return motion;
   }
-  function enter(el) {
+  function pointer(el, name) {
+    if (pointers.has(el)) return pointers.get(el);
+    const p = document.createElementNS(NS,name);
+    p.setAttribute('class','trace-marker');
+    p.setAttribute('aria-hidden','true');
+    el.after(p);
+    pointers.set(el,p);
+    return p;
+  }
+  // Each source curve is an absolute SVG polyline. Use its actual vertices
+  // including sharp turns, with no per-click getPointAtLength sampling loop.
+  function curve(el, byX) {
+    if (curves.has(el)) return curves.get(el);
+    const d=el.getAttribute('d') || '';
+    if(!/^M[\d., L+\-eE]+$/.test(d)) return null;
+    const a=d.match(/[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi).map(Number);
+    const pts=[];
+    let length=0;
+    for(let i=0;i<a.length;i+=2) {
+      const x=a[i], y=a[i+1];
+      if(i) {
+        const ds=Math.hypot(x-a[i-2],y-a[i-1]);
+        if(!ds) continue;
+        length+=ds;
+        if(x<=a[i-2]) byX=false;
+      }
+      pts.push({x,y,s:length});
+    }
+    if(length<.01) return null;
+    const span=pts[pts.length-1].x-pts[0].x;
+    const ink=[], head=[];
+    for(const pt of pts) {
+      const offset=byX ? (pt.x-pts[0].x)/span : pt.s/length;
+      if(byX) ink.push({offset, strokeDashoffset:1-pt.s/length});
+      head.push({offset,transform:'translate('+pt.x+'px,'+pt.y+'px)'});
+    }
+    const path={head,ink:byX ? ink : dash,length};
+    curves.set(el,path);
+    return path;
+  }
+  function trace(el, id, duration, at) {
+    const dataPlot = id==='assumptions' || id==='rosenbrock';
+    const byX = dataPlot || id==='local' || id==='applications';
+    const motion = dataPlot ? 'linear' : byX ? sweepEase : penEase;
+    const path=curve(el,byX);
+    if(!path) return tween(el,dash,duration,at,motion);
+    // The final two iterates nearly coincide. Don't cover the symbol with
+    // a second travelling marker on that subpixel step.
+    const colour=el.getAttribute('stroke');
+    if(path.length>1 && colour!=='white') {
+      const mark=pointer(el,'circle');
+      const fine=id==='hairpin' || dataPlot || id==='applications';
+      mark.setAttribute('r',el.dataset.radius || (fine?'6.3':'7.7'));
+      mark.setAttribute('fill',colour);
+      mark.setAttribute('stroke','white');
+      mark.setAttribute('stroke-width',fine?'1.8':'2.2');
+      tween(mark,path.head,duration,at,motion);
+      tween(mark,[{opacity:0},{offset:.065,opacity:1},{offset:.907,opacity:1},{opacity:0}],duration,at,'linear');
+    }
+    return tween(el,path.ink,duration,at,motion);
+  }
+  // Rotate the accepted-step arrowhead along its Bézier tangent. Its parent
+  // has the exact final pose, restored by cancelling or completing the build.
+  function arrow(el, duration, at) {
+    const group=el.nextElementSibling;
+    let frames=curves.get(el);
+    if(!frames) {
+      const [ax,ay,bx,by,cx,cy]=el.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+      frames=[];
+      let length=0, px=ax, py=ay;
+      for(let k=0;k<=80;k++) {
+        const u=k/80, v=1-u;
+        const x=v*v*ax+2*u*v*bx+u*u*cx, y=v*v*ay+2*u*v*by+u*u*cy;
+        const ang=Math.atan2(v*(by-ay)+u*(cy-by),v*(bx-ax)+u*(cx-bx));
+        const deg=ang*180/Math.PI + (ang<0?360:0);
+        length+=Math.hypot(x-px,y-py);
+        frames.push({offset:length,transform:'translate('+x+'px,'+y+'px) rotate('+deg+'deg)'});
+        px=x; py=y;
+      }
+      frames.forEach(f=>f.offset/=length);
+      curves.set(el,frames);
+    }
+    tween(group,frames,duration,at,sweepEase);
+    tween(group.firstElementChild,fade,100,at+50,fadeEase);
+    return tween(el,dash,duration,at,sweepEase);
+  }
+  function wipe(el,id,at,duration) {
+    if(id==='profiles' || id==='hairpin') {
+      const profiles=id==='profiles';
+      // The two profile axes cover 2 and 4 decades respectively. Reveal
+      // equal values of log10(tau) together until the shorter axis ends.
+      if(profiles) duration=el.ownerSVGElement.querySelector('text[x="261.5"]') ? 3200 : 1600;
+      // Work in the figure's local fill box. Its rightmost extent includes
+      // the final circle on the iteration plot. Add just the pen overhang.
+      const [x0,y0,x1,y1,overhang]=profiles ? [91,19,773,404,3] : [140.47,14,775.05,417,2];
+      const span=x1-x0, extra=100*overhang/span;
+      const rule=pointer(el,'line');
+      rule.setAttribute('x1',x0); rule.setAttribute('x2',x0);
+      rule.setAttribute('y1',y0); rule.setAttribute('y2',y1);
+      rule.setAttribute('stroke','#425765');
+      rule.setAttribute('stroke-width','1.35');
+      tween(rule,[{transform:'translateX(0)'},{transform:'translateX('+(span+overhang)+'px)'}],duration,at,'linear');
+      tween(rule,[{opacity:0},{opacity:.58,offset:.03},{opacity:.58,offset:.95},{opacity:0}],duration,at,'linear');
+      return tween(el,[{clipPath:'inset(-6% 100% -6% -6%) fill-box'},
+                       {clipPath:'inset(-6% -'+extra+'% -6% -6%) fill-box'}],duration,at,'linear');
+    }
+    // A single clip leaves every original empirical step and dash in place.
+    return tween(el, [{clipPath:'inset(-6% 100% -6% -6%) stroke-box'},
+                      {clipPath:'inset(-6% 0% -6% -6%) stroke-box'}],duration,at,'linear');
+  }
+  function enter(el, id) {
     const {effect, delay, ms, origin} = el.dataset;
-    const at = Number(delay || 0), duration = Number(ms || 430);
-    const fade = [{opacity:0}, {opacity:1}];
+    let at = Number(delay || 0), duration = Number(ms || 430);
+    if(id==='hairpin' && +el.dataset.from===2) {
+      if(effect==='draw' || effect==='wipe') duration=2600;
+      else if(at>=1600) at+=700;
+    }
+    if(id==='iterate' && el.parentNode.matches('g[transform]') && el.getAttribute('d')?.startsWith('M-12 -6')) return;
     switch (effect) {
       case 'none': return;
-      case 'draw':
-        return tween(el, [{strokeDashoffset:1}, {strokeDashoffset:0}], duration, at);
-      case 'wipe':
-        // Use the local bounding box, even on a short wire in a large SVG.
-        return tween(el, [{clipPath:'inset(-2% 100% -2% -2%) stroke-box'},
-                          {clipPath:'inset(-2% -2% -2% -2%) stroke-box'}], duration, at, 'linear');
+      case 'draw': {
+        const d=el.getAttribute('d') || '';
+        if(id==='iterate' && d.includes(' Q')) return arrow(el,duration,at);
+        if(id==='hairpin' || id==='rosenbrock' || (id==='walkthrough' && d.length>500))
+          return trace(el,id,duration,at);
+        if(el.localName==='rect') return tween(el,dash,Math.max(1190,duration),at,sweepEase);
+        if(id==='hairpin-grid' && el.getAttribute('stroke-width')==='29') {
+          // Grow the solid horizontal bars from the common baseline. No
+          // stroke-dash rasterization is needed for these straight segments.
+          return tween(el,[{transform:'translateX(650px) scaleX(0) translateX(-650px)'},
+                           {transform:'translateX(650px) scaleX(1) translateX(-650px)'}],duration,at,ease);
+        }
+        return tween(el,dash,duration,at,penEase);
+      }
+      case 'wipe': return wipe(el,id,at,duration);
       case 'move':
-        return tween(el, [{opacity:0,transform:origin || 'translateY(12px)'},{opacity:1,transform:'none'}],duration,at);
-      case 'trace': {
-        // A solid path and its dot use the same easing and the same arc-length clock.
-        const length = el.getTotalLength();
-        if (!length) return tween(el, fade, duration, at);
-        const motion = 'cubic-bezier(.30,.04,.25,.99)';
-        let dot = el.nextElementSibling;
-        if (!dot?.classList.contains('trace-marker')) {
-          dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
-          dot.setAttribute('class','trace-marker');
-          dot.setAttribute('aria-hidden','true');
-          dot.setAttribute('r',el.dataset.radius || '9');
-          dot.setAttribute('fill',getComputedStyle(el).stroke);
-          dot.setAttribute('stroke','white');
-          dot.setAttribute('stroke-width','2.4');
-          el.after(dot);
+        return tween(el,[{opacity:0,transform:origin || 'translateY(10px)'},
+          {opacity:1,offset:.68},{transform:'none',opacity:1}],duration,at);
+      case 'trace': return trace(el,id,duration,at);
+      default: {
+        if(el.localName==='circle') {
+          // Data marks appear as the comparison's common abscissa reaches them.
+          const x=+el.getAttribute('cx'), y=+el.getAttribute('cy');
+          if(id==='assumptions') at=345+1450*(x-1120)/591-50;
+          if(id==='rosenbrock') at=200+1550*(x-1133.918)/495.686-50;
+          const scale=s=>'translate('+x+'px,'+y+'px) scale('+s+') translate('+(-x)+'px,'+(-y)+'px)';
+          return tween(el,[{opacity:0,transform:scale(.46)},{opacity:1,transform:scale(1)}],275,at,fadeEase);
         }
-        const samples = Math.min(360, Math.max(96, Math.ceil(length / 5)));
-        const frames = Array.from({length:samples+1}, (_,i)=>{
-          const t = i/samples, pt = el.getPointAtLength(t*length);
-          return {transform:'translate('+pt.x+'px,'+pt.y+'px)',opacity:Math.min(1,t*15,(1-t)*9)};
-        });
-        tween(dot,frames,duration,at,motion);
-        return tween(el,[{strokeDashoffset:'1'},{strokeDashoffset:'0'}],duration,at,motion);
+        return tween(el,fade,duration,at,fadeEase);
       }
-      case 'scatter': {
-        // Shuffle timing only. Positions never depend on a random sample.
-        const children = Array.from(el.children);
-        for (let i=children.length-1; i>0; --i) {
-          const j = Math.floor(Math.random()*(i+1));
-          [children[i],children[j]] = [children[j],children[i]];
-        }
-        const gap = Math.max(0, Number(ms || 5500) - 800) / Math.max(1,children.length-1);
-        children.forEach((word,i) => tween(word, fade, 440, at+360+i*gap, 'ease-out'));
-        return;
-      }
-      default: return tween(el,fade,duration,at,'ease-out');
     }
   }
   // DOM styles always describe the settled frame. Animations only supply the journey.
   function render(slide, n, previousStep, play) {
     slide.dataset.step = n;
     const effects = [];
-    for (const el of slide.querySelectorAll('[data-from],[data-until],[data-move]')) {
-      const d = el.dataset;
-      const from = Number(d.from || 1), until = Number(d.until || Infinity);
+    if (!plans.has(slide)) {
+      const items=slide.querySelectorAll('[data-from],[data-until],[data-move]');
+      plans.set(slide,Array.from(items,el=>({
+        el, d:el.dataset, from:Number(el.dataset.from || 1), until:Number(el.dataset.until || Infinity)
+      })));
+    }
+    for (const {el,d,from,until} of plans.get(slide)) {
       const visible = n >= from && n < until;
       const was = previousStep >= from && previousStep < until;
       if (d.from || d.until) {
         el.classList.toggle('off', !visible);
-        el.setAttribute('aria-hidden', String(!visible));
-        if (play && visible && !was) effects.push(() => enter(el));
+        if(el.getAttribute('aria-hidden')!==String(!visible)) el.setAttribute('aria-hidden', String(!visible));
+        if (play && visible && !was) effects.push(() => enter(el,slide.id));
         if (play && was && !visible && d.exit !== '0') {
-          effects.push(() => tween(el,[{opacity:1},{opacity:0}],Number(d.exit || 220)));
+          effects.push(() => tween(el,[{opacity:1},{opacity:0}],Number(d.exit || 180),0,'ease-in'));
         }
       }
       if (d.move) {
@@ -1523,7 +1639,6 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
         }
       }
     }
-    for (const effect of effects) effect();
     // Align previous citations to their prior baselines during a new reveal.
     if (play && n>1 && previousStep===n-1) {
       const footer=slide.querySelector('.bibliography');
@@ -1531,11 +1646,15 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
         let shift=0;
         for(const row of [...footer.querySelectorAll('.source:not(.off)')].reverse()) {
           if(Number(row.dataset.from)===n) shift+=row.getBoundingClientRect().height;
-          else if(shift) tween(row,[{transform:'translateY('+shift+'px)'},{transform:'none'}],515);
+          else if(shift) {
+            const start='translateY('+shift+'px)';
+            effects.push(()=>tween(row,[{transform:start},{transform:'none'}],515));
+          }
         }
       }
     }
 
+    for (const effect of effects) effect();
     if (play && slide.id==='repair' && n===2){
       const path=slide.querySelector('#lm-model');
       if(CSS.supports('d','path("M0 0L2 2")'))tween(path,[{d:'path("'+path.dataset.initial+'")'},{d:'path("'+path.getAttribute('d')+'")'}],1560,120);
@@ -1549,11 +1668,12 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     const adjacent = !replay && i === current+1 && before.slide === slide;
     const play = !flowMotion.matches && !!slide.animate && (adjacent || (n === 1 && (i > current || replay)));
     for (const motion of motions) motion.cancel();
+    motions = [];
     if (before.slide !== slide) before.slide.hidden = true;
     current = i;
     slide.hidden = false;
     render(slide,n,adjacent ? before.n : 0,play);
-    startStep(slide);
+    startStep();
   }
   // A step owns all the animations under its slide, including delayed SVG text.
   const player = document.getElementById('player');
@@ -1665,14 +1785,13 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     updatePlaybackButton(motions.some(activeMotion));
     if (!paused && !printing && !document.hidden) tick(performance.now());
   }
-  function startStep(slide) {
+  function startStep() {
     paused = false;
     elapsed = 0;
-    motions = slide.getAnimations({subtree:true}).filter(activeMotion);
     // Use the animation with the most time remaining, even on an early advance.
     let longest = -1, leader = 0;
     for (const [i,motion] of motions.entries()) {
-      const remaining = motionEnd(motion) - (motion.currentTime || 0);
+      const remaining = motionEnd(motion);
       if (remaining > longest) { longest = remaining; leader = i; }
       if (motion.playbackRate !== rate) motion.updatePlaybackRate(rate);
     }
@@ -1707,6 +1826,12 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     show(steps.findIndex(step => step.slide === steps[current].slide), true);
   }
   document.addEventListener('visibilitychange', syncClock);
+  flowMotion.addEventListener?.('change', () => {
+    if (!flowMotion.matches) return;
+    for (const motion of motions) motion.cancel();
+    motions = [];
+    syncClock();
+  });
   const deck = slides[0].parentElement;
 
   function printLayout() {
